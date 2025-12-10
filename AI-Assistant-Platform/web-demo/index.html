@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Chatbot UI — Local Demo</title>
+  <style>
+    /* (CSS same as earlier UI) */
+    :root{--bg:#0e1720;--card:#0b1220;--accent:#7dd3fc;--muted:#9aa4b2;--glass:rgba(255,255,255,0.02);}
+    body{margin:0;height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#041024,#071029);font-family:Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;color:#e6f3fb;}
+    .panel{width:920px;max-width:96%;height:640px;background:linear-gradient(180deg,rgba(255,255,255,0.02),rgba(255,255,255,0.01));border-radius:12px;padding:18px;box-shadow:0 12px 40px rgba(2,6,23,0.7);display:grid;grid-template-columns:320px 1fr;gap:16px;}
+    .left{background:var(--card);border-radius:10px;padding:12px;overflow:auto;border:1px solid rgba(255,255,255,0.02);}
+    .right{background:var(--card);border-radius:10px;padding:12px;display:flex;flex-direction:column;border:1px solid rgba(255,255,255,0.02);}
+    h2{margin:0 0 8px 0;font-size:16px;}
+    .desc{color:var(--muted);font-size:13px;margin-bottom:12px;}
+    .intent-list{display:flex;flex-direction:column;gap:6px;}
+    .intent{padding:8px;border-radius:8px;background:var(--glass);font-family:monospace;font-size:13px;color:#dff7ff;border:1px solid rgba(255,255,255,0.02);}
+    .chat{flex:1;display:flex;flex-direction:column;gap:10px;overflow:auto;padding:8px;}
+    .bubble{max-width:80%;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.02);font-size:14px;}
+    .user{align-self:flex-end;background:linear-gradient(90deg,#0ea5e9,#60a5fa);color:#042;box-shadow:0 6px 20px rgba(125,211,252,0.06);}
+    .bot{align-self:flex-start;background:rgba(0,0,0,0.35);color:#dff7ff;}
+    .controls{display:flex;gap:8px;margin-top:8px;}
+    .input{flex:1;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.03);background:transparent;color:inherit;font-size:14px;}
+    button{padding:10px 12px;border-radius:10px;border:none;background:var(--accent);color:#042;font-weight:700;cursor:pointer;}
+    .small{padding:8px 10px;background:transparent;border:1px solid rgba(255,255,255,0.03);color:var(--muted);border-radius:8px;cursor:pointer;}
+    .meta{font-size:12px;color:var(--muted);margin-top:8px;}
+    footer{grid-column:1 / -1;text-align:center;color:var(--muted);font-size:12px;margin-top:6px;}
+    .search{width:100%;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.03);background:transparent;color:inherit;margin-bottom:8px;}
+    .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;}
+    .chip{padding:6px 8px;background:rgba(255,255,255,0.02);border-radius:8px;border:1px solid rgba(255,255,255,0.02);font-size:12px;color:var(--muted);cursor:pointer;}
+  </style>
+</head>
+<body>
+  <div class="panel" role="application" aria-label="Chatbot demo">
+    <aside class="left">
+      <h2>Intents (examples)</h2>
+      <div class="desc">Click a sample intent to auto-fill the input. Use the Send button or Enter to talk to the bot.</div>
+      <input id="filter" class="search" placeholder="Filter intents..." />
+      <div id="intentList" class="intent-list" aria-live="polite"></div>
+      <div class="meta">Local demo • Pattern-matching bot • Edit the intents data in the source to expand.</div>
+      <div class="chips" id="popular">
+        <div class="chip" onclick="quick('hello')">Say Hello</div>
+        <div class="chip" onclick="quick('tell me a joke')">Joke</div>
+        <div class="chip" onclick="quick('i am sad')">I am sad</div>
+        <div class="chip" onclick="quick('what is ai')">What is AI?</div>
+      </div>
+    </aside>
+
+    <section class="right">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <h2 style="flex:1">Chat</h2>
+        <div style="color:var(--muted);font-size:13px">Bot: <strong id="botName">Assistant</strong></div>
+      </div>
+
+      <div id="chat" class="chat" role="log" aria-live="polite"></div>
+
+      <div class="controls" aria-label="chat controls">
+        <input id="userInput" class="input" placeholder="Type your message..." aria-label="message input"/>
+        <button id="sendBtn">Send</button>
+        <button id="clearBtn" class="small">Clear</button>
+        <button id="exportBtn" class="small">Export</button>
+      </div>
+    </section>
+
+    <footer>Demo chatbot — client-side pattern match. Use the intents JSON to train a model or expand behavior.</footer>
+  </div>
+
+  <script>
+    /* INTENTS — copy/paste from intents.json if you want to update easily */
+    const intents = /* INTENTS_JSON_PLACEHOLDER */ {
+      "intents": [
+        {"tag":"greeting","patterns":["hello","hi","hey","good morning","good evening","hiya","morning","hey there"],"responses":["Hello! How can I help you today?","Hi there! What can I do for you?","Hey! How are you doing?"]},
+        {"tag":"goodbye","patterns":["bye","goodbye","see you","see ya","talk later","i must go","farewell"],"responses":["Goodbye! Take care.","See you later!","Bye — have a great day!"]},
+        {"tag":"thanks","patterns":["thanks","thank you","thx","thanks a lot","many thanks","thank you very much"],"responses":["You're welcome!","No problem — happy to help.","Anytime!"]},
+        {"tag":"small_talk","patterns":["tell me something","give me a fact","what's up","how's it going","what are you doing"],"responses":["Did you know honey never spoils?","I can chat about tech, travel, or give a fun fact!","I’m a bot — I’m always here to chat."]},
+        {"tag":"bot_info","patterns":["who created you","who made you","how do you work","what are you","what is your name","about you"],"responses":["I am an AI chatbot created for demo purposes. I use pattern matching and can be extended with ML.","I was created as part of a demo project combining Python, Streamlit, and frontend UI."]},
+        {"tag":"help","patterns":["help","i need help","can you help me","how do i use this","what can you do"],"responses":["I can answer questions, tell facts, tell jokes, and provide basic help. Try asking me anything!","Tell me what you need help with and I'll try my best to assist."]},
+        {"tag":"mood_positive","patterns":["i am happy","i feel great","i'm good","i am fine","i feel awesome"],"responses":["That's great to hear! Keep it up!","Awesome — glad you're feeling good!"]},
+        {"tag":"mood_negative","patterns":["i am sad","i feel bad","i'm upset","i feel down","i am depressed"],"responses":["I'm sorry you're feeling that way. Want to talk about it?","I’m here for you — do you want some tips to feel better?"]},
+        {"tag":"motivation","patterns":["motivate me","i need motivation","encourage me","i feel unmotivated","give me a pep talk"],"responses":["Remember why you started — small steps every day add up.","You can do it — believe in yourself!"]},
+        {"tag":"tech","patterns":["what is ai","what is machine learning","explain ai","what is deep learning","what is nlp"],"responses":["AI stands for artificial intelligence — it's about machines performing tasks resembling human intelligence.","Machine Learning is a subset of AI that learns from data."]},
+        {"tag":"programming_help","patterns":["help with code","i have an error","how to fix bug","programming help","debug this"],"responses":["Share your code snippet and the error message — I'll try to help.","What language are you using? I can give general debugging tips."]},
+        {"tag":"travel","patterns":["suggest travel places","where should i travel","best places to visit","travel tips","where to go vacation"],"responses":["Think about what you enjoy — beaches, mountains, or cities? I can suggest places based on that.","Pack light and research local transport — also check weather for the season."]},
+        {"tag":"food","patterns":["recipe","what should i eat","give me a recipe","suggest dinner","food ideas"],"responses":["Try pasta with fresh tomatoes and basil — quick and tasty.","I can suggest recipes by cuisine — what do you feel like?"]},
+        {"tag":"health","patterns":["health tips","how to stay healthy","exercise tips","diet advice","how to lose weight"],"responses":["Regular sleep and balanced diet are key. Try to include protein and vegetables.","Short daily walks and hydration help a lot."]},
+        {"tag":"entertainment","patterns":["recommend movie","song suggestions","what to watch","game recommendations","what's good to watch"],"responses":["Try 'Inception' if you like mind-bending movies. For music, tell me a genre you like.","For games, do you prefer single-player or multiplayer?"]},
+        {"tag":"weather","patterns":["what's the weather","is it raining","weather today","forecast","will it rain today"],"responses":["I don't have live weather access in this demo, but you can fetch weather from APIs like OpenWeatherMap.","Tell me your city and I can show how to fetch weather programmatically."]},
+        {"tag":"time_date","patterns":["what time is it","current time","today's date","what is the date","time now"],"responses":["I don't show local time in this demo, but you can check your device's clock — or I can show code to get time in Python/JS."]},
+        {"tag":"jokes","patterns":["tell me a joke","make me laugh","joke","funny","say something funny"],"responses":["Why did the programmer quit his job? Because he didn't get arrays.","I would tell you a UDP joke, but you might not get it."]},
+        {"tag":"project_faq","patterns":["how to run project","how to deploy","run instructions","deploy to vercel","where is the code"],"responses":["Place the project files on GitHub and follow the README. For Python parts use Streamlit; for frontend deploy static site to Vercel.","I can provide step-by-step run & deploy instructions if you tell me your stack."]},
+        {"tag":"faq","patterns":["what is this project","what does this project do","explain this project","project description"],"responses":["This is a demo chatbot project combining a Python chatbot with a Streamlit UI and optional React admin dashboard.","It demonstrates intents, pattern matching, and simple frontend integration."]},
+        {"tag":"fallback","patterns":[""],"responses":["I’m not sure I understand. Can you rephrase?","Sorry, I didn't get that — ask me something else or try a different phrasing."]}
+      ]
+    };
+
+    /* matching & UI logic (same as earlier) */
+    function normalize(s){return s.trim().toLowerCase();}
+    function tokenize(s){return s.replace(/[^\w\s]/g,' ').split(/\s+/).filter(Boolean);}
+    function scoreIntent(intent, text){
+      const t = normalize(text);
+      for(const p of intent.patterns){
+        if(!p) continue;
+        const np = normalize(p);
+        if(np.length > 1 && t.includes(np)) return 100;
+      }
+      const tokens = tokenize(t);
+      let common = 0;
+      for(const p of intent.patterns){
+        const ptoks = tokenize(p);
+        for(const w of ptoks){ if(tokens.includes(w)) common++; }
+      }
+      return common;
+    }
+    function getResponse(text){
+      const scores = intents.intents.map(i => ({tag:i.tag,score:scoreIntent(i,text),intent:i}));
+      scores.sort((a,b)=>b.score-a.score);
+      const best = scores[0];
+      if(!best || best.score === 0){
+        const fb = intents.intents.find(it => it.tag === 'fallback');
+        return randomChoice(fb.responses);
+      }
+      if(best.score < 1){
+        const fb = intents.intents.find(it => it.tag === 'fallback');
+        return randomChoice(fb.responses);
+      }
+      return randomChoice(best.intent.responses);
+    }
+    function randomChoice(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+
+    const intentListDiv = document.getElementById('intentList');
+    const chatDiv = document.getElementById('chat');
+    const input = document.getElementById('userInput');
+    const sendBtn = document.getElementById('sendBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const exportBtn = document.getElementById('exportBtn');
+    const filter = document.getElementById('filter');
+
+    function renderIntents(filterText=''){
+      intentListDiv.innerHTML = '';
+      const q = filterText.trim().toLowerCase();
+      for(const it of intents.intents){
+        const el = document.createElement('div');
+        el.className = 'intent';
+        const patt = it.patterns.slice(0,6).join(' • ');
+        el.innerHTML = `<strong>${it.tag}</strong><div style="color:var(--muted);font-size:12px;margin-top:6px">${patt}</div>`;
+        el.onclick = ()=>{ input.value = it.patterns[0] || ''; input.focus(); };
+        if(!q || it.tag.includes(q) || patt.toLowerCase().includes(q)){
+          intentListDiv.appendChild(el);
+        }
+      }
+    }
+
+    function addMessage(text, who='bot'){
+      const b = document.createElement('div');
+      b.className = 'bubble ' + (who==='user'?'user':'bot');
+      b.textContent = text;
+      chatDiv.appendChild(b);
+      chatDiv.scrollTop = chatDiv.scrollHeight;
+    }
+
+    sendBtn.onclick = () => {
+      const txt = input.value.trim();
+      if(!txt) return;
+      addMessage(txt,'user');
+      input.value = '';
+      setTimeout(()=>{ const reply = getResponse(txt); addMessage(reply,'bot'); }, 250);
+    };
+
+    input.addEventListener('keydown', (e)=>{ if(e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); sendBtn.click(); }});
+    clearBtn.onclick = ()=>{ chatDiv.innerHTML=''; };
+    exportBtn.onclick = ()=>{
+      const lines = Array.from(chatDiv.querySelectorAll('.bubble')).map(b => (b.classList.contains('user')? 'You: ':'Bot: ') + b.textContent);
+      const blob = new Blob([lines.join('\n')], {type:'text/plain'}); const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = 'chat.txt'; a.click(); URL.revokeObjectURL(url);
+    };
+    filter.addEventListener('input', ()=>renderIntents(filter.value));
+    function quick(t){ input.value = t; input.focus(); }
+    renderIntents();
+    addMessage("Hello! I'm your demo assistant. Try saying 'hello' or 'tell me a joke'.", 'bot');
+  </script>
+</body>
+</html>
